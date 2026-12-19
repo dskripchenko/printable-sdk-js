@@ -7,7 +7,7 @@ canonical modes) built in and byte-compatible with the server implementation.
 
 > 🌐 **English** · [Deutsch](docs/de/README.md) · [Русский](docs/ru/README.md) · [中文](docs/zh/README.md)
 
-Zero runtime dependencies. Node.js 18+. **Server-side only** — the secret
+Zero runtime dependencies. Node.js 20+. **Server-side only** — the secret
 key must never reach a browser.
 
 ## Install

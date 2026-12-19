@@ -10,7 +10,12 @@ the tagged commit history.
 
 ## [Unreleased]
 
+## [v2.0.0] - 2026-12-19
+
 ### Changed
+- **Breaking:** Node.js 20 or newer is required (`engines.node` is `>=20`).
+  Node 18 reached its end of life, and CI could never run on it: the test
+  runner needs Node 20. The code itself is unchanged.
 - `package.json` declares `"sideEffects": false`, so bundlers can drop unused
   exports.
 - CI runs on Node 20, 22, 24 and 26, type-checks the sources, and checks the
