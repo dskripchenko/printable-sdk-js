@@ -10,6 +10,12 @@ the tagged commit history.
 
 ## [Unreleased]
 
+### Changed
+- `package.json` declares `"sideEffects": false`, so bundlers can drop unused
+  exports.
+- CI runs on Node 20, 22, 24 and 26, type-checks the sources, and checks the
+  packed package with publint and arethetypeswrong (ESM-only profile).
+
 ## [v1.1.0] - 2026-10-22
 
 ### Added

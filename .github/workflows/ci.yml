@@ -17,7 +17,7 @@ jobs:
       # runner itself needs 20+, so compatibility with 18 is a promise the
       # sources keep rather than something this matrix proves.
       matrix:
-        node: ['20', '22']
+        node: ['20', '22', '24', '26']
 
     name: Node ${{ matrix.node }}
 
@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Tests
         run: npm test
 
@@ -41,3 +44,8 @@ jobs:
       # at publish time.
       - name: Build
         run: npm run build
+
+      # The package is ESM-only on purpose, so attw runs with the esm-only
+      # profile and does not fail on require() resolving to ESM.
+      - name: Check the package
+        run: npm run check:package
