@@ -8,7 +8,7 @@ byteweise identisch mit der Server-Implementierung.
 
 > 🌐 [English](../../README.md) · **Deutsch** · [Русский](../ru/README.md) · [中文](../zh/README.md)
 
-Keine Laufzeitabhängigkeiten. Node.js 18+. **Nur serverseitig** — der
+Keine Laufzeitabhängigkeiten. Node.js 20+. **Nur serverseitig** — der
 geheime Schlüssel darf nie in einen Browser gelangen.
 
 ## Installation

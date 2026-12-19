@@ -13,9 +13,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      # The published code targets Node >= 18 (see `engines`), but the test
-      # runner itself needs 20+, so compatibility with 18 is a promise the
-      # sources keep rather than something this matrix proves.
+      # Every Node the package supports (see `engines`), up to the current LTS.
       matrix:
         node: ['20', '22', '24', '26']
 

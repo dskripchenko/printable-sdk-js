@@ -1,6 +1,6 @@
 {
   "name": "@dskripchenko/printable-sdk",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Official Node.js SDK for the Printable document-generation service: HMAC-signed integration API client (templates, print-forms, batches, drafts, webhooks).",
   "keywords": [
     "printable",
@@ -20,7 +20,7 @@
   "author": "Denis Skripchenko (https://github.com/dskripchenko)",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
