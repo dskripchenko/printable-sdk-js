@@ -1,0 +1,111 @@
+name: Publish to npm
+
+# Publishes on a tag, but only when the tag names the version in package.json:
+# v1.1.0 was tagged and never reached npm, which is what a manual publish
+# leads to.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The package.json version to publish (to send a missed release)'
+        required: true
+
+concurrency: publish-npm
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Decide whether there is anything to publish
+        id: decide
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          echo "name=$PKG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "push" ]; then
+            WANTED="${GITHUB_REF_NAME#v}"
+          else
+            WANTED="${INPUT_VERSION#v}"
+          fi
+          if [ "$WANTED" != "$PKG_VERSION" ]; then
+            # Not a failure: a tag may mark a release that is not for npm.
+            echo "Asked for $WANTED, package.json has $PKG_VERSION: nothing to publish."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A rerun on a published version stays green.
+          if npm view "$PKG_NAME@$PKG_VERSION" version > /dev/null 2>&1; then
+            echo "$PKG_NAME@$PKG_VERSION is already in the registry."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "publish=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        if: steps.decide.outputs.publish == 'yes'
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        if: steps.decide.outputs.publish == 'yes'
+        run: npm run typecheck
+
+      # `prepublishOnly` builds and tests again; the package check needs the build first.
+      - name: Build and check the package
+        if: steps.decide.outputs.publish == 'yes'
+        run: npm run build && npm run check:package
+
+      - name: Publish
+        if: steps.decide.outputs.publish == 'yes'
+        # NPM_TOKEN must be an Automation (or granular write) token: a plain
+        # publish token asks for a one-time code under 2FA and fails with EOTP.
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: GitHub Release
+        if: steps.decide.outputs.publish == 'yes'
+        # Notes from this version's CHANGELOG section (`## [vX.Y.Z] - date`).
+        # An existing release is left alone so a rerun does not fail.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.decide.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "No tag $TAG: no release."
+            exit 0
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          awk -v h="## [$TAG]" 'index($0, h) == 1 {f=1; next} /^## / {if (f) exit} f' CHANGELOG.md > notes.md
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag --latest
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.decide.outputs.publish }}" = "yes" ]; then
+            echo "Published: ${{ steps.decide.outputs.name }}@${{ steps.decide.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nothing to publish (${{ steps.decide.outputs.name }}@${{ steps.decide.outputs.version }})." >> "$GITHUB_STEP_SUMMARY"
+          fi
